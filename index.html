@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DirMC — Приватный Сервер для Друзей</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Montserrat:wght@400;600;700;800&display=swap');
+
+        :root {
+            --primary: #ff6e00;
+            --primary-glow: rgba(255, 110, 0, 0.4);
+            --bg-dark: #0a0a0c;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --success: #00ff66;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 110, 0, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(255, 110, 0, 0.05) 0%, transparent 40%);
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 15px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Шапка */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 0;
+            margin-bottom: 20px;
+            position: sticky;
+            top: 0;
+            background: rgba(10, 10, 12, 0.6);
+            backdrop-filter: blur(12px);
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px var(--primary-glow);
+            cursor: pointer;
+        }
+
+        .logo span { color: var(--primary); }
+
+        .nav-menu { display: flex; gap: 25px; align-items: center; }
+
+        .nav-menu a {
+            text-decoration: none;
+            color: #888;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: 0.3s;
+            cursor: pointer;
+            letter-spacing: 1px;
+        }
+
+        .nav-menu a:hover, .nav-menu a.active { color: #fff; }
+        .nav-menu a.highlight { color: var(--primary); border: 1px solid var(--primary); padding: 8px 18px; border-radius: 12px; box-shadow: 0 0 15px rgba(255, 110, 0, 0.1); }
+        .nav-menu a.highlight:hover { background: var(--primary); color: #fff; box-shadow: 0 0 20px var(--primary-glow); }
+
+        /* Мобильный бургер */
+        .burger-btn { display: none; flex-direction: column; gap: 6px; cursor: pointer; background: none; border: none; padding: 10px; }
+        .burger-btn span { display: block; width: 25px; height: 3px; background-color: #fff; border-radius: 3px; transition: 0.3s; }
+        .burger-btn.open span:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+        .burger-btn.open span:nth-child(2) { opacity: 0; }
+        .burger-btn.open span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 290px;
+            height: 100vh;
+            background: rgba(8, 8, 10, 0.99);
+            backdrop-filter: blur(25px);
+            border-left: 1px solid var(--glass-border);
+            padding: 120px 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            z-index: 99;
+            transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .mobile-menu.open { right: 0; }
+        .mobile-menu a { text-decoration: none; color: #ccc; font-size: 16px; font-weight: 700; text-transform: uppercase; }
+
+        /* Контент-секции */
+        .content-section { display: none; animation: fadeIn 0.4s ease; }
+        .content-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ГЛАВНАЯ СТРАНИЦА */
+        .hero-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; }
+        .visual-block { position: relative; z-index: 10; display: flex; justify-content: center; filter: drop-shadow(0 20px 50px rgba(0,0,0,0.8)); }
+        .explosion-img { width: 130%; max-width: 700px; transform: scale(1.1) rotate(-2deg); }
+
+        .info-panel {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            padding: 50px;
+            margin-left: -80px;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.4);
+        }
+
+        .page-header { margin-bottom: 35px; text-align: center; }
+        .page-header h2 { font-size: 42px; font-weight: 800; text-transform: uppercase; font-family: 'Orbitron', sans-serif; }
+        .page-header h2 span { color: var(--primary); }
+
+        /* ИНТЕРАКТИВ: АККОРДЕОН (О СЕРВЕРЕ) */
+        .accordion-container { max-width: 850px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
+        .acc-item { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; transition: 0.3s; }
+        .acc-trigger { width: 100%; padding: 22px 30px; background: none; border: none; color: #fff; text-align: left; font-size: 18px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .acc-trigger span { color: var(--primary); transition: transform 0.3s; }
+        .acc-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; padding: 0 30px; color: #aaa; line-height: 1.7; font-size: 15px; }
+        .acc-item.open { border-color: rgba(255, 110, 0, 0.3); background: rgba(255,255,255,0.01); }
+        .acc-item.open .acc-trigger span { transform: rotate(180deg); }
+        .acc-item.open .acc-content { padding-bottom: 25px; max-height: 500px; }
+
+        /* ИНТЕРАКТИВ: ПОЛОСА ПРОГРЕССА */
+        .text-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 24px; padding: 40px; max-width: 850px; margin: 0 auto 30px; }
+        .funding-bar-wrapper { margin: 35px 0 20px; }
+        .funding-meta { display: flex; justify-content: space-between; font-family: 'Orbitron', sans-serif; font-size: 14px; margin-bottom: 10px; color: #aaa; }
+        .funding-bg { width: 100%; height: 14px; background: rgba(0,0,0,0.5); border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+        .funding-progress { height: 100%; width: 68%; background: linear-gradient(90deg, #ff3c00, var(--primary)); border-radius: 10px; box-shadow: 0 0 15px var(--primary-glow); }
+
+        /* Кнопочные контроллеры */
+        .ip-controller { display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px; }
+        
+        /* Главная кнопка пиратского IP */
+        .pirate-ip-btn {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid var(--primary);
+            border-radius: 18px;
+            padding: 20px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        .pirate-ip-btn:hover {
+            border-color: #fff;
+            box-shadow: 0 0 25px var(--primary-glow);
+            transform: translateY(-2px);
+        }
+
+        .pirate-ip-btn .ip-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            display: block;
+            letter-spacing: 1px;
+            color: var(--primary);
+            transition: 0.3s;
+        }
+
+        .pirate-ip-btn .sub-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 6px;
+            display: block;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Состояние когда скопировано */
+        .pirate-ip-btn.copied {
+            border-color: var(--success);
+            background: rgba(0, 255, 102, 0.03);
+        }
+        .pirate-ip-btn.copied .ip-text {
+            color: var(--success);
+        }
+        .pirate-ip-btn.copied .sub-text {
+            color: #fff;
+        }
+
+        .btn-action { background: #fff; color: #000; padding: 18px 40px; border-radius: 16px; font-weight: 800; text-transform: uppercase; text-decoration: none; text-align: center; cursor: pointer; transition: 0.3s; display: block; width: 100%; }
+        .btn-action:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(255,255,255,0.15); }
+        .btn-buy { background: var(--primary); color: #fff; border: none; padding: 14px 30px; border-radius: 12px; font-weight: 700; width: 100%; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: 0.3s; }
+
+        .step-block { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.03); border-radius: 16px; padding: 25px; margin-top: 20px; }
+        .step-block h4 { color: var(--primary); font-size: 18px; margin-bottom: 12px; font-family: 'Orbitron', sans-serif; }
+        .step-code { background: #000; padding: 12px; border-radius: 8px; margin-top: 10px; font-family: monospace; border: 1px dashed #333; word-break: break-all; font-size: 14px; display: block; }
+
+        /* СТИЛИ ДЛЯ ЗАПЕЧАТАННОЙ СТРОЙКИ В ДОНАТЕ */
+        .construction-wrapper { position: relative; max-width: 650px; margin: 40px auto; border-radius: 28px; overflow: hidden; }
+        .calc-box-blurred { background: var(--glass); border: 2px dashed rgba(255,255,255,0.05); border-radius: 28px; padding: 40px; text-align: center; filter: blur(7px); opacity: 0.25; pointer-events: none; user-select: none; }
+        .calc-select-fake { background: #111; border: 1px solid rgba(255,255,255,0.05); color: #555; padding: 12px 20px; border-radius: 12px; width: 100%; margin-bottom: 25px; }
+        .fake-slider { width: 100%; height: 6px; background: #222; border-radius: 5px; margin-bottom: 30px; }
+
+        .construction-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 20; background: rgba(10, 10, 12, 0.4); padding: 30px; text-align: center; }
+        .warning-sign { font-family: 'Orbitron', sans-serif; font-weight: 800; color: #fff; background: #ff6e00; padding: 10px 20px; border-radius: 8px; font-size: 14px; letter-spacing: 2px; box-shadow: 0 0 20px rgba(255, 110, 0, 0.4); margin-bottom: 20px; text-transform: uppercase; }
+        .construction-overlay h3 { font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.5px; }
+        .construction-overlay p { color: #aaa; font-size: 14px; line-height: 1.5; max-width: 400px; }
+
+        .tape { position: absolute; width: 140%; height: 35px; background: repeating-linear-gradient(-45deg, #ff6e00, #ff6e00 20px, #111 20px, #111 40px); box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 25; pointer-events: none; }
+        .tape-1 { top: 35%; left: -20%; transform: rotate(12deg); }
+        .tape-2 { bottom: 35%; left: -20%; transform: rotate(-12deg); }
+
+        @media (max-width: 1024px) {
+            .nav-menu { display: none; }
+            .burger-btn { display: flex; }
+            .hero-grid { grid-template-columns: 1fr; }
+            .visual-block { margin-bottom: -50px; }
+            .explosion-img { width: 100%; transform: scale(1) rotate(0); }
+            .info-panel { margin-left: 0; padding: 50px 20px 30px; text-align: center; }
+            .tape { width: 160%; height: 28px; }
+        }
+
+        .copy-toast { position: fixed; bottom: -50px; left: 50%; transform: translateX(-50%); background: var(--primary); padding: 12px 30px; border-radius: 50px; font-weight: 700; font-size: 14px; transition: 0.3s; z-index: 1000; box-shadow: 0 10px 20px rgba(0,0,0,0.5); text-align: center; max-width: 90vw; }
+        .copy-toast.show { bottom: 40px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="logo" onclick="showSection('home')">Dir<span>MC</span></div>
+            <nav class="nav-menu">
+                <a onclick="showSection('home')" id="nav-home" class="active">Главная</a>
+                <a onclick="showSection('about')" id="nav-about">О сервере</a>
+                <a onclick="showSection('connect')" id="nav-connect">Как зайти</a>
+                <a onclick="showSection('donations')" id="nav-donations">Сборы</a>
+                <a onclick="showSection('shop')" class="highlight" id="nav-shop">Донат калькулятор</a>
+            </nav>
+            <button class="burger-btn" id="burgerBtn" onclick="toggleMenu()">
+                <span></span><span></span><span></span>
+            </button>
+        </header>
+
+        <div class="mobile-menu" id="mobileMenu">
+            <a onclick="showSection('home')">Главная</a>
+            <a onclick="showSection('about')">О сервере</a>
+            <a onclick="showSection('connect')">Как зайти</a>
+            <a onclick="showSection('donations')">Сборы</a>
+            <a onclick="showSection('shop')" style="color: var(--primary);">Донат</a>
+        </div>
+
+        <main id="home" class="content-section active">
+            <div class="hero-grid">
+                <div class="visual-block">
+                    <img src="Gemini_Generated_Image_3x42ap3x42ap3x42-edited-free (carve.photos).png" alt="Minecraft Explosion" class="explosion-img">
+                </div>
+                <div class="info-panel">
+                    <span style="color: var(--primary); font-family: 'Orbitron'; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 15px; display: block;">Приватный Сервер для Друзей</span>
+                    <h1 style="font-size: clamp(32px, 5vw, 54px); line-height: 1.1; margin-bottom: 25px; font-weight: 800;">Место встречи <span>своих.</span></h1>
+                    <p style="color: #a0a0a0; font-size: 16px; line-height: 1.6; margin-bottom: 35px;">Никакого токсичного онлайна. Сервер чисто для нашей компании. Залетай в лаунчер, подрубай версию 1.20.1 и го выживать.</p>
+                    
+                    <div class="ip-controller">
+                        <div class="pirate-ip-btn" id="pirateBtn" onclick="copyPirateIP()">
+                            <span class="ip-text" id="ipText">37.187.154.166:25641</span>
+                            <span class="sub-text" id="subText">Кликни, чтобы скопировать адрес</span>
+                        </div>
+
+                        <div onclick="showSection('connect')" class="btn-action">Инструкция по заходу</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <section id="about" class="content-section">
+            <div class="page-header">
+                <h2>What's up на <span>сервере?</span></h2>
+            </div>
+            <div class="accordion-container">
+                <div class="acc-item">
+                    <button class="acc-trigger" onclick="toggleAcc(this)">⚙️ Техническая часть сервера <span>▼</span></button>
+                    <div class="acc-content">
+                        <p>Наш сервер работает на мощном выделенном ядре с кастомной оптимизацией чанков. Это значит, что редстоун-схемы, фермы железа и даже массовые взрывы динамита не положат сервер. Стабильный TPS 20 гарантирован для комфортных посиделок вечером.</p>
+                    </div>
+                </div>
+                <div class="acc-item">
+                    <button class="acc-trigger" onclick="toggleAcc(this)">🛑 Никаких гриферских плагинов <span>▼</span></button>
+                    <div class="acc-content">
+                        <p>Мы играем на полном доверии. На сервере нет стандартных раздражающих приватов деревянным топором. Если кто-то случайно затопит чужую базу лавой или заберет чужие алмазы — админ легко отследит это по логам блоков и вернет всё обратно за одну секунду.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="connect" class="content-section">
+            <div class="page-header">
+                <h2>Инструкция <span>по входу</span></h2>
+            </div>
+            <div class="text-card" style="max-width: 800px;">
+                <div class="step-block" style="border-left: 4px solid var(--primary);">
+                    <h4>☠️ Заход через любой Лаунчер (Пиратка)</h4>
+                    <p>1. Открывай свой любимый лаунчер (TLauncher, TL Legacy, Prism и т.д.).</p>
+                    <p>2. Выбирай версию игры <b>1.20.1</b> (лучше Forge/Fabric или Optifine для хорошего FPS).</p>
+                    <p>3. На главной странице этого сайта кликни по блоку с IP-адресом — он автоматически скопируется.</p>
+                    <p>4. В игре нажимай <b>«Сетевая игра» -> «По адресу» (или «Добавить»)</b>, зажимай клавиши <code style="background:#222; padding:2px 6px; border-radius:4px;">Ctrl + V</code> и вставляй адрес:</p>
+                    <span class="step-code">37.187.154.166:25641</span>
+                    <p style="margin-top:15px;">5. Как только заспавнишься, сразу открой чат (на кнопку Т) и зарегистрируй свой ник, чтобы никто под ним не зашел:</p>
+                    <span class="step-code">/register [твой_пароль] [твой_пароль]</span>
+                    <p style="margin-top:10px; font-size:13px; color:#666;">При следующих заходах нужно будет просто писать: <code style="color:#aaa">/login [пароль]</code>.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="donations" class="content-section">
+            <div class="page-header">
+                <h2>Копилка на <span>хостинг</span></h2>
+            </div>
+            <div class="text-card">
+                <h3>Поддержим жизнь DirMC вместе</h3>
+                <p>Мы скидываемся на сервер исключительно добровольно. Все собранные рубли идут на оплату серверной машины. Никаких яхт для админа, только чистая аренда железа!</p>
+                
+                <div class="funding-bar-wrapper">
+                    <div class="funding-meta">
+                        <span>Собрано: 1360₽</span>
+                        <span style="color: var(--primary)">Цель: 2000₽ / мес</span>
+                    </div>
+                    <div class="funding-bg">
+                        <div class="funding-progress" style="width: 68%;"></div>
+                    </div>
+                    <div class="funding-meta" style="margin-top: 8px; font-size: 12px;">
+                        <span>Прогресс: 68%</span>
+                        <span>Осталось 20 дней аренды</span>
+                    </div>
+                </div>
+                <button class="btn-buy" style="max-width: 300px; margin: 20px auto 0; display: block;" onclick="showSection('shop')">Открыть калькулятор бустов</button>
+            </div>
+        </section>
+
+        <section id="shop" class="content-section">
+            <div class="page-header">
+                <h2>Конструктор <span>бустов</span></h2>
+            </div>
+            
+            <div class="construction-wrapper">
+                <div class="tape tape-1"></div>
+                <div class="tape tape-2"></div>
+
+                <div class="construction-overlay">
+                    <div class="warning-sign">⚠️ В разработке</div>
+                    <h3>Магазин строится</h3>
+                    <p>Прямо сейчас админ настраивает автоматическую выдачу флая и бустов через консоль LuckPerms. Раздел откроется совсем скоро!</p>
+                </div>
+
+                <div class="calc-box-blurred">
+                    <div class="calc-select-fake">🚀 Загрузка плагинов...</div>
+                    <div class="fake-slider"></div>
+                    <div style="font-size: 48px; font-weight:800; color: #222;">000 ₽</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="copy-toast" id="toast">IP адресок скопирован!</div>
+
+    <script>
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(sectionId);
+            if(target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-menu a').forEach(link => link.classList.remove('active'));
+            const activeLink = document.getElementById('nav-' + sectionId);
+            if(activeLink) activeLink.classList.add('active');
+
+            document.getElementById('burgerBtn').classList.remove('open');
+            document.getElementById('mobileMenu').classList.remove('open');
+            window.scrollTo(0,0);
+        }
+
+        function toggleMenu() {
+            document.getElementById('burgerBtn').classList.toggle('open');
+            document.getElementById('mobileMenu').classList.toggle('open');
+        }
+
+        function toggleAcc(btn) {
+            const item = btn.parentElement;
+            const isOpen = item.classList.contains('open');
+            document.querySelectorAll('.acc-item').forEach(i => i.classList.remove('open'));
+            if (!isOpen) item.classList.add('open');
+        }
+
+        // 🔥 Четкая функция копирования для пиратов
+        function copyPirateIP() {
+            const ip = "37.187.154.166:25641";
+            navigator.clipboard.writeText(ip);
+            
+            const btn = document.getElementById('pirateBtn');
+            const ipText = document.getElementById('ipText');
+            const subText = document.getElementById('subText');
+            
+            // Включаем "зеленый" режим на кнопке
+            btn.classList.add('copied');
+            ipText.innerText = "СКОПИРОВАНО!";
+            subText.innerText = "Заходи в лаунчер и жми Ctrl + V";
+            
+            // Всплывающий тост
+            const toast = document.getElementById('toast');
+            toast.innerText = "IP успешно скопирован в буфер обмена!";
+            toast.classList.add('show');
+            
+            // Возвращаем кнопку в исходное состояние через 4 секунды
+            setTimeout(() => {
+                btn.classList.remove('copied');
+                ipText.innerText = ip;
+                subText.innerText = "Кликни, чтобы скопировать адрес";
+                toast.classList.remove('show');
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
